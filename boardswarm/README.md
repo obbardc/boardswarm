@@ -305,6 +305,66 @@ providers:
           name: "gpio24"
 ```
 
+### USB-SD-Mux provider (usbsdmux)
+
+Support for the [Linux Automation USB-SD-Mux], which switches a micro SD card
+between a device under test and the host. Muxes are autodetected via udev by
+the SCSI model of their card reader; both the classic and the fast variant are
+supported. Each mux is exposed as both a volume and an actuator, named
+`usbsdmux.<serial>` after the USB serial number of the mux.
+
+The volume has a single `sdcard` target which can be read, written and seeked.
+Opening the volume switches the card to the host and waits for its block
+device to appear; committing the volume switches the card back to the device
+under test. The block device is opened exclusively, so it fails while any of
+its partitions are mounted on the host.
+
+The actuator takes a `mode` parameter which can be `dut` (connect the card to
+the device under test), `host` (connect the card to the host) or `off`
+(disconnect the card from both).
+
+A mux that loses power, for example when the host reboots, comes back with the
+card disconnected from both, so a device that boots from the card would find
+none. Switch it to `dut` in the device's power-on mode, before turning the
+power on, as the example below does.
+
+Boardswarm needs read/write access to both the `/dev/sg*` device of the mux and
+the block device of the card. The `/dev/sg*` device needs a kernel with SCSI
+generic support (`CONFIG_CHR_DEV_SG`), which some, such as arm64's defconfig,
+leave out.
+
+The only provider specific parameter is an optional `match` section to limit
+which muxes get used. Each item created by this provider will have the
+following properties:
+* `usbsdmux.model`: model of the mux, either `classic` or `fast`
+
+[Linux Automation USB-SD-Mux]: https://linux-automation.com/en/products/usb-sd-mux.html
+
+Example configuration:
+```
+providers:
+  - name: usbsdmux
+    provider: usbsdmux
+
+devices:
+  - name: device
+    volumes:
+      - name: sdcard
+        match:
+          boardswarm.name: usbsdmux.000000001234
+    modes:
+      - name: on
+        sequence:
+          - match:
+              boardswarm.name: usbsdmux.000000001234
+            parameters:
+              mode: dut
+          - match:
+              boardswarm.name: power
+            parameters:
+              mode: on
+```
+
 ### Boardswarm client provider
 
 This provider acts as a client to a remote boardswarm service and (re)exports

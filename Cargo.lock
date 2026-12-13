@@ -361,6 +361,7 @@ dependencies = [
  "fastboot-protocol",
  "futures",
  "humantime-serde",
+ "libc",
  "mediatek-brom",
  "nusb",
  "pdudaemon-client",

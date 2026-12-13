@@ -42,6 +42,7 @@ mod registry;
 mod rockusb;
 mod serial;
 mod udev;
+mod usbsdmux;
 mod utils;
 
 #[derive(Error, Debug)]
@@ -1180,6 +1181,13 @@ async fn main() -> anyhow::Result<()> {
             }
             eswin_eic7700_storage::PROVIDER => {
                 local.spawn_local(eswin_eic7700_storage::start_provider(
+                    p.name,
+                    p.parameters,
+                    server.clone(),
+                ));
+            }
+            usbsdmux::PROVIDER => {
+                local.spawn_local(usbsdmux::start_provider(
                     p.name,
                     p.parameters,
                     server.clone(),
